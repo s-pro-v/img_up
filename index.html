@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <title>🎨 Generator Grafik - Advanced Monaco Editor</title>
+
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs/loader.js" defer></script>
+    <script src="monaco-style.js" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Share+Tech+Mono&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="index.css">
+    <!-- Import stylów bezpośrednio z repozytorium -->
+
+</head>
+
+
+<body>
+
+
+    <div class="main-layout">
+        <!-- Graphics Editor Panel -->
+        <div class="panel" id="editor-panel">
+            <div class="panel-header">
+                <span>Advanced Editor</span>
+                <span class="save-status" id="save-status"></span>
+
+                <button id="theme-toggle" title="Przełącz motyw">
+                    <i id="sunIcon" class="fa-solid fa-sun"></i>
+                    <i id="moonIcon" class="fa-solid fa-moon" style="display: none;"></i>
+                </button>
+                <div class="container-buttons">
+                    <button class="export-button" id="exportGraphicsPng" onclick="exportGraphicsAsPng()">
+                        <i class="fa-solid fa-download"></i>
+                        Zapisz PNG
+                    </button>
+                    <button class="export-button" id="exportGraphicsHtml" onclick="exportGraphicsAsHtml()"
+                        title="Pobierz jako plik HTML">
+                        <i class="fa-solid fa-file-code"></i>
+                        Zapisz HTML
+                    </button>
+                    <button class="export-button" id="exportGraphicsMd" onclick="exportGraphicsAsMd()"
+                        title="Pobierz jako plik Markdown">
+                        <i class="fa-solid fa-file-lines"></i>
+                        Zapisz MD
+                    </button>
+
+                </div>
+            </div>
+            <div class="editor-area">
+                <div class="toolbar">
+                    <!-- Toolbar generowany w components.js -->
+                </div>
+                <div id="editor-container" style="position: relative;">
+                    <div id="word-counter" class="word-counter">Słów: 0 | Znaków: 0</div>
+                </div>
+                <!-- Format Legend - generowany w JS -->
+                <div id="format-legend-container"></div>
+            </div>
+        </div>
+
+        <div class="resizer" id="resizer"></div>
+
+        <!-- Live Preview Panel -->
+        <div class="panel" id="preview-panel">
+            <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <span>Live Preview</span>
+            </div>
+            <div id="preview" class="preview-area"></div>
+        </div>
+    </div>
+
+    <!-- Bottom Ruler -->
+    <div class="bottom-ruler" id="bottom-ruler">
+        <div class="ruler-track">
+            <div class="ruler-marks" id="ruler-marks"></div>
+            <div class="ruler-indicator" id="ruler-indicator" data-percentage="0%"></div>
+        </div>
+    </div>
+
+    <!-- Modals generowane w components.js -->
+
+    <script type="module" src="index.js"></script>
+
+
+</body>
+
+</html>
