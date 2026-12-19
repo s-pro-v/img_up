@@ -5,13 +5,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
-    <title>🎨 Generator Grafik - Advanced Monaco Editor</title>
+    <link rel="icon" type="image/png" href="assets/images/favicon.png?v=1">
+    <title>Generator Grafik - Advanced Monaco Editor</title>
 
     <!-- External Libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs/loader.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js" defer></script>
     <script src="monaco-style.js" defer></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="monaco-settings.js" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Share+Tech+Mono&display=swap"
         rel="stylesheet" />
     <link rel="stylesheet" href="index.css">
@@ -30,11 +32,17 @@
                 <span>Advanced Editor</span>
                 <span class="save-status" id="save-status"></span>
 
-                <button id="theme-toggle" title="Przełącz motyw">
-                    <i id="sunIcon" class="fa-solid fa-sun"></i>
-                    <i id="moonIcon" class="fa-solid fa-moon" style="display: none;"></i>
-                </button>
-                <div class="container-buttons">
+                <div class="btn-bg theme-toggle-wrap">
+                    <button id="theme-toggle" title="Przełącz motyw">
+                        <i id="sunIcon" class="fa-solid fa-sun"></i>
+                        <i id="moonIcon" class="fa-solid fa-moon" style="display: none;"></i>
+                    </button>
+                    <button id="editor-settings-btn" title="Ustawienia edytora"
+                        onclick="window.MonacoEditorSettings?.showSettings()">
+                        <i class="fa-solid fa-sliders"></i>
+                    </button>
+                </div>
+                <div class="container-buttons btn-bg">
                     <button class="export-button" id="exportGraphicsPng" onclick="exportGraphicsAsPng()">
                         <i class="fa-solid fa-download"></i>
                         Zapisz PNG
@@ -64,7 +72,7 @@
             </div>
         </div>
 
-        <div class="resizer" id="resizer"></div>
+        <div class="resizer mode-col" id="resizer"></div>
 
         <!-- Live Preview Panel -->
         <div class="panel" id="preview-panel">
@@ -84,6 +92,7 @@
     </div>
 
     <!-- Modals generowane w components.js -->
+    <monaco-editor-settings id="editorSettings"></monaco-editor-settings>
 
     <script type="module" src="index.js"></script>
 

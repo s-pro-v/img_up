@@ -55,6 +55,7 @@ function initializeResizer() {
 
     // Add active class to keep resizer highlighted
     resizer.classList.add("active");
+    document.body.classList.add("resizing");
 
     // Show ruler during resizing
     showRulerForResizing();
@@ -86,7 +87,7 @@ function initializeResizer() {
       if (leftPanelWidth < 350 || containerRect.width - leftPanelWidth < 350) {
         return;
       }
-      layout.style.gridTemplateColumns = `${leftPanelWidth}px 5px 1fr`;
+      layout.style.gridTemplateColumns = `${leftPanelWidth}px 8px 1fr`;
 
       // Update resizer position on ruler - always follow the actual resizer position
       const actualResizerPosition = containerRect.left + leftPanelWidth + 2.5; // +2.5 for resizer center
@@ -99,7 +100,7 @@ function initializeResizer() {
       if (topPanelHeight < 300 || containerRect.height - topPanelHeight < 300) {
         return;
       }
-      layout.style.gridTemplateRows = `${topPanelHeight}px 5px 1fr`;
+      layout.style.gridTemplateRows = `${topPanelHeight}px 8px 1fr`;
     }
   }
 
@@ -110,6 +111,7 @@ function initializeResizer() {
 
     // Remove active class from resizer
     resizer.classList.remove("active");
+    document.body.classList.remove("resizing");
 
     // Hide ruler immediately after resizing
     hideRulerAfterResizing();
@@ -534,9 +536,14 @@ function initializeTheme() {
   applyTheme(isDarkTheme);
 
   themeToggle.addEventListener("click", function () {
+    document.documentElement.classList.add("theme-switching");
     isDarkTheme = !isDarkTheme;
     localStorage.setItem("theme", isDarkTheme ? "dark" : "light");
     applyTheme(isDarkTheme);
+    window.getComputedStyle(document.documentElement).cssText;
+    setTimeout(() => {
+      document.documentElement.classList.remove("theme-switching");
+    }, 50);
   });
 
   function applyTheme(dark) {
@@ -560,7 +567,7 @@ function initializeTheme() {
 function initializeGraphicsMode() {
   // Initialize Monaco Editor
   require.config({
-    paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.41.0/min/vs" },
+    paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs" },
   });
   require(["vs/editor/editor.main"], function () {
     if (typeof defineMonacoThemes === "function") defineMonacoThemes();
@@ -668,6 +675,7 @@ function initializeGraphicsMode() {
     });
 
     // Initial update
+    window.MonacoEditorSettings?.init(monacoEditor);
     updatePreview();
     updateWordCounter();
     createFormatLegend();
@@ -852,6 +860,7 @@ function parseAdvancedMarkdown(text) {
   let listOpen = false;
   let orderedListOpen = false;
   let tableOpen = false;
+  let isFirstTableRow = true;
   let blockquoteOpen = false;
 
   const lines = processedText.split("\n");
@@ -897,6 +906,7 @@ function parseAdvancedMarkdown(text) {
       html +=
         '<table style="width: 100%; border-collapse: collapse; margin: 1rem 0;"><tbody>';
       tableOpen = true;
+      isFirstTableRow = true;
     }
     if (!isTableRow && tableOpen) {
       html += "</tbody></table>";
@@ -934,15 +944,17 @@ function parseAdvancedMarkdown(text) {
       const isHeaderSeparator = trimmedLine.includes("---");
 
       if (!isHeaderSeparator) {
+        const tag = isFirstTableRow ? "th" : "td";
         html += "<tr>";
         cells.forEach((cell) => {
           const cellContent = cell.trim();
           html +=
-            '<td style="border: 1px solid var(--border-color); padding: 0.5rem;">' +
+            `<${tag} style="border: 1px solid var(--border-color-hover); padding: 0.5rem;">` +
             cellContent +
-            "</td>";
+            `</${tag}>`;
         });
         html += "</tr>";
+        isFirstTableRow = false;
       }
     } else if (isBlockquote) {
       html += "<p>" + trimmedLine.substring(2) + "</p>";
@@ -963,7 +975,7 @@ function parseAdvancedMarkdown(text) {
       trimmedLine === "___"
     ) {
       html +=
-        '<hr style="border: 0; height: 1px; background: var(--border-color); margin: 1rem 0;">';
+        '<hr style="border: 0; height: 1px; background: var(--border-color-hover); margin: 1.25rem 0;">';
     } else {
       // Handle step boxes
       const stepMatch = line.match(/^\[#(\d+)\] (.*?) \| (.*)/);
@@ -1060,7 +1072,7 @@ function exportGraphicsAsHtml() {
 
 function buildStandaloneHtmlDocument(contentHtml) {
   const styleBlock = `
-:root { --text-color: #1a1a1a; --text-muted: #4a4a4a; --highlight-color: #ff7300; --border-color: #d0d0d0; --font-family: "JetBrains Mono", "Share Tech Mono", monaco, courier; }
+:root { --text-color: #1a1a1a; --text-muted: #4a4a4a; --highlight-color: #ff7300; --border-color: #d0d0d0; --border-color-hover: #bdbdbd; --font-family: "JetBrains Mono", "Share Tech Mono", monaco, courier; }
 body { margin: 0; padding: 2rem; background: #e6e6e6; color: var(--text-color); font-family: var(--font-family); line-height: 1.5; font-size: 16px; }
 .preview-content { max-width: 100%; overflow-wrap: break-word; }
 .preview-content h1 { font-size: 1.8rem; color: var(--highlight-color); margin: 0.2em 0 0.5em 0; font-weight: 900; }
@@ -1074,8 +1086,8 @@ body { margin: 0; padding: 2rem; background: #e6e6e6; color: var(--text-color); 
 .preview-content a:hover { text-decoration: underline; }
 .preview-content code { background: #f4f4f4; padding: 0.2em 0.4em; border-radius: 2px; font-size: 0.9em; }
 .preview-content img, .content-image { max-width: 100%; height: auto; margin: 1rem 0; border: 1px solid var(--border-color); display: block; }
-.preview-content table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; border: 1px solid var(--border-color); }
-.preview-content td, .preview-content th { border: 1px solid var(--border-color); padding: 0.5rem; }
+.preview-content table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; border: 1px solid var(--border-color-hover); }
+.preview-content td, .preview-content th { border: 1px solid var(--border-color-hover); padding: 0.5rem; }
 .info-box { display: flex; align-items: center; background: rgba(255,115,0,0.05); border-left: 4px solid var(--highlight-color); padding: 1rem; margin: 1.5rem 0; }
 .step-box { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 1rem; margin: 1rem 0; border-left: 4px solid; border-radius: 2px; }
 .step-box .icon { font-size: 1.5rem; width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; }
@@ -1458,13 +1470,13 @@ function createFormatLegend() {
       title: "Narzędzia",
       content: [
         {
-          text: '<i class="fa-solid fa-image" style="color: #7c3aed;"></i> - Dodaj obraz',
+          text: '<i class="fa-solid fa-image" style="color: var(--highlight-color);"></i> - Dodaj obraz',
         },
         {
-          text: '<i class="fa-solid fa-icons" style="color: #fbbf24;"></i> - Ikony & emoji',
+          text: '<i class="fa-solid fa-icons" style="color: var(--highlight-color);"></i> - Ikony & emoji',
         },
         {
-          text: '<i class="fa-solid fa-magic-wand-sparkles" style="color: #ed993a;"></i> - Format tekst',
+          text: '<i class="fa-solid fa-magic-wand-sparkles" style="color: var(--highlight-color);"></i> - Format tekst',
         },
       ],
     },
@@ -1474,7 +1486,7 @@ function createFormatLegend() {
   const legendWasHidden = localStorage.getItem("formatLegendHidden") === "1";
 
   // Zawsze twórz oba elementy – legendę i przycisk pokazania
-  let tabsHTML = '<div class="legend-tabs">';
+  let tabsHTML = '<div class="legend-tabs btn-bg btn-bg-full">';
   let contentHTML = "";
   legendSections.forEach((section, index) => {
     const isActive = index === 0 ? "active" : "";
@@ -1493,15 +1505,19 @@ function createFormatLegend() {
         <div id="format-legend-main" class="format-legend"${legendWasHidden ? ' style="display:none;"' : ""}>
             <div class="legend-header" style="display:flex;align-items:center;justify-content:space-between;">
                 <strong>Jak formatować tekst?</strong>
-                <button class="legend-hide-btn" id="legend-hide-btn" title="Ukryj podpowiedzi">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <div class="btn-bg">
+                    <button class="legend-hide-btn" id="legend-hide-btn" title="Ukryj podpowiedzi">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
             </div>
             <div class="legend-content">${tabsHTML}${contentHTML}</div>
         </div>
-        <button class="legend-show-btn" id="legend-show-btn" title="Pokaż podpowiedzi">
-            <i class="fa-solid fa-lightbulb"></i> Podpowiedzi formatowania
-        </button>
+        <div class="btn-bg btn-bg-full" id="legend-show-btn-wrap">
+            <button class="legend-show-btn" id="legend-show-btn" title="Pokaż podpowiedzi">
+                <i class="fa-solid fa-lightbulb"></i> Podpowiedzi formatowania
+            </button>
+        </div>
     `;
 
   const tabButtons = container.querySelectorAll(".legend-tab");
@@ -1522,26 +1538,27 @@ function createFormatLegend() {
   const legendMain = container.querySelector("#format-legend-main");
   const hideBtn = container.querySelector("#legend-hide-btn");
   const showBtn = container.querySelector("#legend-show-btn");
+  const showBtnWrap = container.querySelector("#legend-show-btn-wrap");
   hideBtn?.addEventListener("click", () => {
     if (legendMain) legendMain.style.display = "none";
-    if (showBtn) showBtn.style.display = "block";
+    if (showBtnWrap) showBtnWrap.style.display = "flex";
     localStorage.setItem("formatLegendHidden", "1");
   });
 
   // Odkrywanie legendy
   showBtn?.addEventListener("click", () => {
     if (legendMain) legendMain.style.display = "";
-    showBtn.style.display = "none";
+    if (showBtnWrap) showBtnWrap.style.display = "none";
     localStorage.setItem("formatLegendHidden", "0");
   });
 
   // Prewencyjnie ustaw wyświetlanie legendy zgodnie z localStorage
   if (legendWasHidden) {
     if (legendMain) legendMain.style.display = "none";
-    if (showBtn) showBtn.style.display = "block";
+    if (showBtnWrap) showBtnWrap.style.display = "flex";
   } else {
     if (legendMain) legendMain.style.display = "";
-    if (showBtn) showBtn.style.display = "none";
+    if (showBtnWrap) showBtnWrap.style.display = "none";
   }
 }
 
@@ -2767,9 +2784,8 @@ function generateToolbar() {
     ]
       .filter(Boolean)
       .join(" ");
-    const iconStyle = btn.style ? ` style="${btn.style}"` : "";
     return `<button ${attrs}>
-                <i class="fa-solid ${btn.icon}" ${iconStyle}></i>
+                <i class="fa-solid ${btn.icon}"></i>
             </button>`;
   }
 
@@ -2798,10 +2814,10 @@ function generateToolbar() {
   // Zwracamy strukturę z dwoma divami .toolbar-row
   return `
                 <div class="toolbar-container">
-                    <div class="toolbar-row top-row">
+                    <div class="toolbar-row top-row btn-bg">
                         ${row1Html}
                     </div>
-                    <div class="toolbar-row bottom-row">
+                    <div class="toolbar-row bottom-row btn-bg">
                         ${row2Html}
                     </div>
                 </div>
@@ -2821,7 +2837,7 @@ function generateModals() {
                     <div class="modal-content">
                         <div class="modal-body">
                             <div class="modal-icon">
-                                <i class="fa-solid fa-triangle-exclamation" style="color: #dc2626;"></i>
+                                <i class="fa-solid fa-triangle-exclamation" style="color: var(--danger-color);"></i>
                             </div>
                             <h2 class="modal-title" style="justify-content: center;">Potwierdź akcję</h2>
                             <p class="modal-message">
@@ -2829,7 +2845,7 @@ function generateModals() {
                             </p>
                         </div>
                         <div class="modal-buttons">
-                            <div class="modal-buttons-down">
+                            <div class="modal-buttons-down btn-bg">
                                 <button class="modal-button secondary" onclick="hideConfirmModal()">Anuluj</button>
                                 <button class="modal-button primary" onclick="confirmAction()">Wyczyść</button>
                             </div>
@@ -2842,17 +2858,19 @@ function generateModals() {
                     <div class="modal-content" style="max-width: 600px;">
                         <div class="modal-header">
                             <h2 class="modal-title">
-                                <i class="fa-solid fa-icons" style="color: #fbbf24;"></i>
+                                <i class="fa-solid fa-icons"></i>
                                 Ikony i Emotki
                             </h2>
-                            <button class="modal-button-close" onclick="hideIconsModal()" title="Zamknij">&times;</button>
+                            <div class="btn-bg">
+                                <button class="modal-button-close" onclick="hideIconsModal()" title="Zamknij">&times;</button>
+                            </div>
                         </div>
                         <div class="modal-body">
                             <p class="modal-message" style="margin-top: 0;">Wybierz ikonę lub emotkę do wstawienia:</p>
                             ${generateIconsContent()}
                         </div>
                         <div class="modal-buttons">
-                            <div class="modal-buttons-down">
+                            <div class="modal-buttons-down btn-bg">
                             <button class="modal-button secondary" onclick="hideIconsModal()">Zamknij</button>
                             </div>
                         </div>
@@ -2864,18 +2882,20 @@ function generateModals() {
                     <div class="modal-content" style="max-width: 500px;">
                         <div class="modal-header">
                             <h2 class="modal-title">
-                                <i class="fa-solid fa-image" style="color: #7c3aed;"></i>
+                                <i class="fa-solid fa-image"></i>
                                 Dodaj obraz
                             </h2>
-                            <button class="modal-button-close" onclick="hideImageModal()" title="Zamknij">&times;</button>
+                            <div class="btn-bg">
+                                <button class="modal-button-close" onclick="hideImageModal()" title="Zamknij">&times;</button>
+                            </div>
                         </div>
                         <div class="modal-body">
                             <!-- Image Source Selection -->
-                            <div class="image-source-tabs" style="display: flex; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
-                                <button class="image-tab active" data-tab="url" onclick="switchImageTab('url')" style="flex: 1; padding: 0.75rem; border: none; background: none; color: var(--text-color); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s;">
+                            <div class="image-source-tabs btn-bg btn-bg-full" style="margin-bottom: 1rem;">
+                                <button class="image-tab active" data-tab="url" onclick="switchImageTab('url')">
                                     <i class="fa-solid fa-link"></i> URL obrazu
                                 </button>
-                                <button class="image-tab" data-tab="local" onclick="switchImageTab('local')" style="flex: 1; padding: 0.75rem; border: none; background: none; color: var(--text-color); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s;">
+                                <button class="image-tab" data-tab="local" onclick="switchImageTab('local')">
                                     <i class="fa-solid fa-upload"></i> Lokalny plik
                                 </button>
                             </div>
@@ -2886,9 +2906,11 @@ function generateModals() {
                                     <label for="imageUrl" class="format-label">
                                         <i class="fa-solid fa-link"></i> URL obrazu:
                                     </label>
-                                    <button class="paste-btn" onclick="pasteImageFromClipboard()" title="Wklej ze schowka">
-                                        <i class="fa-solid fa-paste"></i>
-                                    </button>
+                                    <div class="btn-bg">
+                                        <button class="paste-btn" onclick="pasteImageFromClipboard()" title="Wklej ze schowka">
+                                            <i class="fa-solid fa-paste"></i>
+                                        </button>
+                                    </div>
                                 </div>
                                 <input type="url" id="imageUrl" class="styled-input" placeholder="https://example.com/obraz.jpg" />
                             </div>
@@ -2916,7 +2938,7 @@ function generateModals() {
                             </div>
                         </div>
                         <div class="modal-buttons">
-                            <div class="modal-buttons-down">
+                            <div class="modal-buttons-down btn-bg">
                             <button class="modal-button secondary" onclick="clearImageForm()">
                                 <i class="fa-solid fa-eraser"></i> Wyczyść
                             </button>
@@ -2932,21 +2954,21 @@ function generateModals() {
                 <div id="pngExportModal" class="modal-overlay">
                     <div class="modal-content" style="max-width: 400px;">
                         <div class="modal-body">
-                            <div class="modal-icon" style="color: #10b981;">
+                            <div class="modal-icon" style="color: var(--highlight-color);">
                                 <i class="fa-solid fa-download"></i>
                             </div>
                             <h2 class="modal-title" style="justify-content: center;">Zapisz PNG</h2>
                             <p class="modal-message">Wybierz sposób zapisania obrazu:</p>
-                            <div class="png-export-options">
+                            <div class="png-export-options btn-bg btn-bg-col">
                                 <button class="png-export-option" onclick="handlePngExport('download')">
-                                    <i class="fa-solid fa-download" style="color: #10b981; font-size: 1.5rem;"></i>
+                                    <i class="fa-solid fa-download" style="color: var(--highlight-color); font-size: 1.35rem;"></i>
                                     <div style="text-align: left;">
                                         <div style="font-weight: 700; color: var(--text-color);">Pobierz plik</div>
                                         <div style="font-size: 0.8rem; color: var(--text-muted);">Zapisz PNG na dysku</div>
                                     </div>
                                 </button>
                                 <button class="png-export-option" onclick="handlePngExport('newtab')">
-                                    <i class="fa-solid fa-external-link-alt" style="color: #3b82f6; font-size: 1.5rem;"></i>
+                                    <i class="fa-solid fa-arrow-up-right-from-square" style="color: var(--highlight-color); font-size: 1.35rem;"></i>
                                     <div style="text-align: left;">
                                         <div style="font-weight: 700; color: var(--text-color);">Otwórz w nowej zakładce</div>
                                         <div style="font-size: 0.8rem; color: var(--text-muted);">Podgląd i opcje</div>
@@ -2955,7 +2977,7 @@ function generateModals() {
                             </div>
                         </div>
                         <div class="modal-buttons">
-                            <div class="modal-buttons-down">
+                            <div class="modal-buttons-down btn-bg">
                             <button class="modal-button secondary" onclick="hidePngExportModal()">Anuluj</button>
                             </div>
                         </div>
@@ -2967,10 +2989,12 @@ function generateModals() {
                     <div class="modal-content" style="max-width: 550px;">
                         <div class="modal-header">
                             <h2 class="modal-title">
-                                <i class="fa-solid fa-external-link-alt" style="color: #3b82f6;"></i>
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
                                 Opcje otwierania w nowej karcie
                             </h2>
-                            <button class="modal-button-close" onclick="hidePngPreviewModal()" title="Zamknij">&times;</button>
+                            <div class="btn-bg">
+                                <button class="modal-button-close" onclick="hidePngPreviewModal()" title="Zamknij">&times;</button>
+                            </div>
                         </div>
                         <div class="modal-body">
                             <div class="png-preview-container">
@@ -3001,7 +3025,7 @@ function generateModals() {
                             </div>
                         </div>
                         <div class="modal-buttons">
-                            <div class="modal-buttons-down">
+                            <div class="modal-buttons-down btn-bg">
                             <button class="modal-button secondary" onclick="hidePngPreviewModal()">Anuluj</button>
                                 <button class="modal-button primary" onclick="openImageInNewTabWithOptions()">
                                     <i class="fa-solid fa-external-link-alt"></i> Otwórz
@@ -3016,17 +3040,19 @@ function generateModals() {
                     <div class="modal-content" style="max-width: 600px;">
                         <div class="modal-header">
                             <h2 class="modal-title">
-                                <i class="fa-solid fa-table" style="color: #059669;"></i>
+                                <i class="fa-solid fa-table"></i>
                                 Generator tabel
                             </h2>
-                            <button class="modal-button-close" onclick="hideTableModal()" title="Zamknij">&times;</button>
+                            <div class="btn-bg">
+                                <button class="modal-button-close" onclick="hideTableModal()" title="Zamknij">&times;</button>
+                            </div>
                         </div>
                         <div class="modal-body">
-                            <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
-                                <button id="tabBasic" class="table-tab active" onclick="switchTableTab('basic')">
+                            <div class="btn-bg btn-bg-full" style="margin-bottom: 1rem;">
+                                <button id="tabBasic" class="table-tab active" style="flex: 1;" onclick="switchTableTab('basic')">
                                     <i class="fa-solid fa-table"></i> Podstawowa
                                 </button>
-                                <button id="tabFromText" class="table-tab" onclick="switchTableTab('fromtext')">
+                                <button id="tabFromText" class="table-tab" style="flex: 1;" onclick="switchTableTab('fromtext')">
                                     <i class="fa-solid fa-file-text"></i> Z tekstu
                                 </button>
                             </div>
@@ -3071,7 +3097,7 @@ function generateModals() {
                             </div>
                         </div>
                         <div class="modal-buttons">
-                            <div class="modal-buttons-down">
+                            <div class="modal-buttons-down btn-bg">
                             <button class="modal-button secondary" onclick="hideTableModal()">Anuluj</button>
                             <button class="modal-button primary" onclick="generateTable()">
                                 <i class="fa-solid fa-plus"></i> Wstaw tabelę
@@ -3086,10 +3112,12 @@ function generateModals() {
                     <div class="modal-content" style="max-width: 600px;">
                         <div class="modal-header">
                             <h2 class="modal-title">
-                                <i class="fa-solid fa-magic-wand-sparkles" style="color: #ed993a;"></i>
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
                                 Inteligentne formatowanie
                             </h2>
-                            <button class="modal-button-close" onclick="hideFormatModal()" title="Zamknij">&times;</button>
+                            <div class="btn-bg">
+                                <button class="modal-button-close" onclick="hideFormatModal()" title="Zamknij">&times;</button>
+                            </div>
                         </div>
                         <div class="modal-body">
                             <div class="format-input-section" style="margin-top: 0;">
@@ -3097,9 +3125,11 @@ function generateModals() {
                                     <label for="formatTextArea" class="format-label">
                                         <i class="fa-solid fa-clipboard"></i> Tekst do przekształcenia:
                                     </label>
-                                    <button class="paste-btn" onclick="pasteFromClipboard()" title="Wklej ze schowka">
-                                        <i class="fa-solid fa-paste"></i>
-                                    </button>
+                                    <div class="btn-bg">
+                                        <button class="paste-btn" onclick="pasteFromClipboard()" title="Wklej ze schowka">
+                                            <i class="fa-solid fa-paste"></i>
+                                        </button>
+                                    </div>
                                 </div>
                                 <textarea id="formatTextArea" class="styled-input" style="min-height: 150px; resize: vertical;" placeholder="Wklej tutaj swój tekst..."></textarea>
                             </div>
@@ -3130,7 +3160,7 @@ function generateModals() {
                             </div>
                         </div>
                         <div class="modal-buttons">
-                            <div class="modal-buttons-down">
+                            <div class="modal-buttons-down btn-bg">
                             <button class="modal-button secondary" onclick="loadTestText()">
                                 <i class="fa-solid fa-flask"></i> Test
                             </button>
@@ -3150,10 +3180,12 @@ function generateModals() {
                     <div class="modal-content" style="max-width: 650px;">
                         <div class="modal-header">
                             <h2 class="modal-title">
-                                <i class="fa-solid fa-gears" style="color: #f59e0b;"></i>
+                                <i class="fa-solid fa-gears"></i>
                                 Zaawansowane przekształcenia tekstu
                             </h2>
-                            <button class="modal-button-close" onclick="hideAdvancedTransformModal()" title="Zamknij">&times;</button>
+                            <div class="btn-bg">
+                                <button class="modal-button-close" onclick="hideAdvancedTransformModal()" title="Zamknij">&times;</button>
+                            </div>
                         </div>
                         <div class="modal-body">
                             <div class="format-input-section" style="margin-top: 0;">
@@ -3161,9 +3193,11 @@ function generateModals() {
                                     <label for="transformTextArea" class="format-label">
                                         <i class="fa-solid fa-clipboard"></i> Tekst do przekształcenia:
                                     </label>
-                                    <button class="paste-btn" onclick="pasteToTransformArea()" title="Wklej ze schowka">
-                                        <i class="fa-solid fa-paste"></i>
-                                    </button>
+                                    <div class="btn-bg">
+                                        <button class="paste-btn" onclick="pasteToTransformArea()" title="Wklej ze schowka">
+                                            <i class="fa-solid fa-paste"></i>
+                                        </button>
+                                    </div>
                                 </div>
                                 <textarea id="transformTextArea" class="styled-input" style="min-height: 120px; resize: vertical;" placeholder="Wklej tutaj tekst do przekształcenia..."></textarea>
                             </div>
@@ -3175,41 +3209,45 @@ function generateModals() {
 
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                                     <div>
-                                        <h4 style="margin: 0.5rem 0; color: var(--highlight-color); font-size: 0.9rem;">📝 Podstawowe</h4>
-                                        <button class="modal-button secondary" style="width: 100%; margin-bottom: 0.5rem;" onclick="applyTransform('reverse')">
-                                            <i class="fa-solid fa-arrows-rotate"></i> Odwróć tekst
-                                        </button>
-                                        <button class="modal-button secondary" style="width: 100%; margin-bottom: 0.5rem;" onclick="applyTransform('removeSpaces')">
-                                            <i class="fa-solid fa-compress"></i> Usuń spacje
-                                        </button>
-                                        <button class="modal-button secondary" style="width: 100%; margin-bottom: 0.5rem;" onclick="applyTransform('removeEmptyLines')">
-                                            <i class="fa-solid fa-minus"></i> Usuń puste linie
-                                        </button>
-                                        <button class="modal-button secondary" style="width: 100%; margin-bottom: 0.5rem;" onclick="applyTransform('trimLines')">
-                                            <i class="fa-solid fa-scissors"></i> Przytnij linie
-                                        </button>
+                                        <h4 style="margin: 0.5rem 0; color: var(--highlight-color); font-size: 0.85rem; text-transform: uppercase;"><i class="fa-solid fa-pen"></i> Podstawowe</h4>
+                                        <div class="btn-bg btn-bg-col">
+                                            <button class="modal-button secondary" style="width: 100%;" onclick="applyTransform('reverse')">
+                                                <i class="fa-solid fa-arrows-rotate"></i> Odwróć tekst
+                                            </button>
+                                            <button class="modal-button secondary" style="width: 100%;" onclick="applyTransform('removeSpaces')">
+                                                <i class="fa-solid fa-compress"></i> Usuń spacje
+                                            </button>
+                                            <button class="modal-button secondary" style="width: 100%;" onclick="applyTransform('removeEmptyLines')">
+                                                <i class="fa-solid fa-minus"></i> Usuń puste linie
+                                            </button>
+                                            <button class="modal-button secondary" style="width: 100%;" onclick="applyTransform('trimLines')">
+                                                <i class="fa-solid fa-scissors"></i> Przytnij linie
+                                            </button>
+                                        </div>
                                     </div>
 
                                     <div>
-                                        <h4 style="margin: 0.5rem 0; color: var(--highlight-color); font-size: 0.9rem;">🔄 Zaawansowane</h4>
-                                        <button class="modal-button secondary" style="width: 100%; margin-bottom: 0.5rem;" onclick="applyTransform('removeDuplicates')">
-                                            <i class="fa-solid fa-layer-group"></i> Usuń duplikaty
-                                        </button>
-                                        <button class="modal-button secondary" style="width: 100%; margin-bottom: 0.5rem;" onclick="applyTransform('sortAsc')">
-                                            <i class="fa-solid fa-arrow-down-a-z"></i> Sortuj A-Z
-                                        </button>
-                                        <button class="modal-button secondary" style="width: 100%; margin-bottom: 0.5rem;" onclick="applyTransform('sortDesc')">
-                                            <i class="fa-solid fa-arrow-up-z-a"></i> Sortuj Z-A
-                                        </button>
-                                        <button class="modal-button secondary" style="width: 100%; margin-bottom: 0.5rem;" onclick="applyTransform('shuffle')">
-                                            <i class="fa-solid fa-shuffle"></i> Losowa kolejność
-                                        </button>
+                                        <h4 style="margin: 0.5rem 0; color: var(--highlight-color); font-size: 0.85rem; text-transform: uppercase;"><i class="fa-solid fa-arrows-rotate"></i> Zaawansowane</h4>
+                                        <div class="btn-bg btn-bg-col">
+                                            <button class="modal-button secondary" style="width: 100%;" onclick="applyTransform('removeDuplicates')">
+                                                <i class="fa-solid fa-layer-group"></i> Usuń duplikaty
+                                            </button>
+                                            <button class="modal-button secondary" style="width: 100%;" onclick="applyTransform('sortAsc')">
+                                                <i class="fa-solid fa-arrow-down-a-z"></i> Sortuj A-Z
+                                            </button>
+                                            <button class="modal-button secondary" style="width: 100%;" onclick="applyTransform('sortDesc')">
+                                                <i class="fa-solid fa-arrow-up-z-a"></i> Sortuj Z-A
+                                            </button>
+                                            <button class="modal-button secondary" style="width: 100%;" onclick="applyTransform('shuffle')">
+                                                <i class="fa-solid fa-shuffle"></i> Losowa kolejność
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
 
                                 <div style="margin-top: 1rem;">
-                                    <h4 style="margin: 0.5rem 0; color: var(--highlight-color); font-size: 0.9rem;">🔤 Znaki specjalne</h4>
-                                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem;">
+                                    <h4 style="margin: 0.5rem 0; color: var(--highlight-color); font-size: 0.85rem; text-transform: uppercase;"><i class="fa-solid fa-font"></i> Znaki specjalne</h4>
+                                    <div class="btn-bg btn-bg-full" style="display: grid; grid-template-columns: 1fr 1fr 1fr;">
                                         <button class="modal-button secondary" onclick="applyTransform('removeAccents')">
                                             <i class="fa-solid fa-language"></i> Usuń akcenty
                                         </button>
@@ -3223,7 +3261,7 @@ function generateModals() {
                                 </div>
 
                                 <div style="margin-top: 1rem;">
-                                    <h4 style="margin: 0.5rem 0; color: var(--highlight-color); font-size: 0.9rem;">📊 Statystyki</h4>
+                                    <h4 style="margin: 0.5rem 0; color: var(--highlight-color); font-size: 0.85rem; text-transform: uppercase;"><i class="fa-solid fa-chart-simple"></i> Statystyki</h4>
                                     <div id="transformStats" style="background: var(--card-bg); padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); font-family: monospace; font-size: 0.85rem;">
                                         Wklej tekst, aby zobaczyć statystyki...
                                     </div>
@@ -3231,7 +3269,7 @@ function generateModals() {
                             </div>
                         </div>
                         <div class="modal-buttons">
-                            <div class="modal-buttons-down">
+                            <div class="modal-buttons-down btn-bg">
                             <button class="modal-button secondary" onclick="clearTransformArea()">
                                 <i class="fa-solid fa-eraser"></i> Wyczyść
                             </button>
@@ -3337,7 +3375,7 @@ function generateIconsContent() {
                         (cat) => `
                 <div class="icons-category" style="border-top: 3px solid ${cat.color}">
                     <h4 class="category-title" style="color:${cat.color}">${cat.title}</h4>
-                    <div class="icons-grid">
+                    <div class="icons-grid btn-bg">
                     ${cat.icons
                       .map((icon) => {
                         if (icon.fa) {
